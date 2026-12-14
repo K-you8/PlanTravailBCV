@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plan de Nettoyage — Tablette Équipe</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .pin-dot {
+      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased selection:bg-blue-600 selection:text-white">
+  <!-- Conteneur de notifications -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[80] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Bandeau d'alerte si localStorage est bloqué (ex: iframe sandboxé) -->
+  <div id="storageBlockedBanner" class="hidden bg-amber-600 text-white px-4 py-2.5 text-xs sm:text-sm font-bold text-center shadow-md z-[65]">
+    Attention : le stockage local (localStorage) est bloqué par le navigateur ou l'encart intégré. Les modifications risquent de ne pas survivre au rechargement.
+  </div>
+
+  <!-- Application principale -->
+  <div id="appShell" class="min-h-screen flex flex-col">
+    <!-- En-tête -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-2xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-base shrink-0 shadow-xs">
+            BCV
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 truncate">
+                Plan de Nettoyage — Tablette Équipe
+              </h1>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                Fréquence glissante
+              </span>
+              <span id="storageBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span id="storageBadgeDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span id="storageBadgeText">Stockage local actif</span>
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 truncate">
+              Calcul glissant dès la dernière validation • 23 tâches
+            </p>
+          </div>
+        </div>
+
+        <!-- Profil actif et contrôles rapides -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="validateAllPierreBtn"
+            class="hidden px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-extrabold shadow-xs transition cursor-pointer"
+          >
+            Tout valider
+          </button>
+
+          <div class="flex items-center gap-2.5 bg-slate-100 border border-slate-200 rounded-2xl px-3 py-1.5">
+            <div id="currentUserAvatar" class="w-8 h-8 rounded-xl bg-slate-900 text-white font-extrabold text-xs flex items-center justify-center shrink-0">
+              ?
+            </div>
+            <div class="leading-tight pr-1">
+              <div id="currentUserName" class="text-xs sm:text-sm font-extrabold text-slate-900">Verrouillé</div>
+              <div id="currentUserRole" class="text-[11px] font-medium text-slate-500">Saisissez votre code PIN</div>
+            </div>
+            <button
+              type="button"
+              id="switchUserBtn"
+              class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 transition cursor-pointer"
+            >
+              Changer
+            </button>
+            <button
+              type="button"
+              id="lockSessionBtn"
+              class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer"
+            >
+              Verrouiller
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation par onglets -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-2.5 flex items-center gap-2 overflow-x-auto">
+        <button
+          type="button"
+          id="tabTasksBtn"
+          class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-white shadow-2xs transition cursor-pointer whitespace-nowrap"
+        >
+          Tâches
+        </button>
+        <button
+          type="button"
+          id="tabHistoryBtn"
+          class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer whitespace-nowrap"
+        >
+          Historique &amp; Audit
+        </button>
+        <button
+          type="button"
+          id="tabTeamBtn"
+          class="hidden px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer whitespace-nowrap"
+        >
+          Équipe &amp; PIN
+        </button>
+      </div>
+    </header>
+
+    <!-- Contenu principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <!-- ONGLET 1 : TÂCHES -->
+      <div id="panelTasks" class="space-y-5">
+        <!-- Indicateurs synthétiques -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+            <div class="text-xs font-bold uppercase tracking-wide text-rose-600">En retard</div>
+            <div id="kpiOverdueCount" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+            <div class="text-xs font-bold uppercase tracking-wide text-amber-600">Bientôt dû (≤ 24h)</div>
+            <div id="kpiSoonCount" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+            <div class="text-xs font-bold uppercase tracking-wide text-emerald-600">À jour</div>
+            <div id="kpiOkCount" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+            <div class="text-xs font-bold uppercase tracking-wide text-slate-500">Total tâches</div>
+            <div id="kpiTotalCount" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">23</div>
+          </div>
+        </section>
+
+        <!-- Barre de recherche, bouton Filtrer et création de tâche -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-2xs space-y-3">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div class="relative flex-1">
+              <input
+                type="search"
+                id="searchInput"
+                placeholder="Rechercher une tâche..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-sm font-medium text-slate-900"
+              />
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="toggleFilterDrawerBtn"
+                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-sm font-bold transition cursor-pointer"
+              >
+                <span>Filtrer</span>
+                <span id="activeFilterCountBadge" class="hidden px-2 py-0.5 rounded-full text-xs font-extrabold bg-blue-600 text-white">
+                  0
+                </span>
+              </button>
+
+              <button
+                type="button"
+                id="openAddTaskBtn"
+                class="hidden inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-extrabold shadow-xs transition cursor-pointer whitespace-nowrap"
+              >
+                <span>+ Nouvelle tâche</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Puces des filtres actifs -->
+          <div id="activeFilterPills" class="hidden flex-wrap items-center gap-2 pt-1"></div>
+        </section>
+
+        <!-- Boutons de filtre rapide et compteur de résultats -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 px-1">
+          <div id="quickStatusFilters" class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtres rapides d'état">
+            <button
+              type="button"
+              data-quick-status="all"
+              class="quick-status-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer"
+            >
+              <span>Toutes</span>
+              <span data-quick-count="all" class="px-1.5 py-0.5 rounded-full text-[11px] bg-slate-200/80 text-slate-800">0</span>
+            </button>
+            <button
+              type="button"
+              data-quick-status="overdue"
+              class="quick-status-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer"
+            >
+              <span>En retard</span>
+              <span data-quick-count="overdue" class="px-1.5 py-0.5 rounded-full text-[11px] bg-rose-100 text-rose-700">0</span>
+            </button>
+            <button
+              type="button"
+              data-quick-status="soon"
+              class="quick-status-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer"
+            >
+              <span>Bientôt dû</span>
+              <span data-quick-count="soon" class="px-1.5 py-0.5 rounded-full text-[11px] bg-amber-100 text-amber-800">0</span>
+            </button>
+            <button
+              type="button"
+              data-quick-status="ok"
+              class="quick-status-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer"
+            >
+              <span>À jour</span>
+              <span data-quick-count="ok" class="px-1.5 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-700">0</span>
+            </button>
+          </div>
+          <p id="tasksResultCount" class="text-xs sm:text-sm font-bold text-slate-600">23 tâches affichées</p>
+        </div>
+
+        <!-- Grille compacte des cartes de tâches -->
+        <section id="tasksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></section>
+      </div>
+
+      <!-- ONGLET 2 : HISTORIQUE & AUDIT -->
+      <div id="panelHistory" class="hidden space-y-4">
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <select
+              id="historyUserFilter"
+              class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-blue-500"
+            >
+              <option value="all">Tous les membres</option>
+            </select>
+
+            <input
+              type="date"
+              id="historyDateFilter"
+              class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <button
+            type="button"
+            id="exportCsvBtn"
+            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition cursor-pointer self-start md:self-auto"
+          >
+            Exporter CSV
+          </button>
+        </section>
+
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th class="px-4 py-3">Date &amp; heure</th>
+                  <th class="px-4 py-3">Tâche</th>
+                  <th class="px-4 py-3">Zone</th>
+                  <th class="px-4 py-3">Validé par</th>
+                  <th class="px-4 py-3">Note</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- ONGLET 3 : ÉQUIPE & PIN (Réservé à Pierre) -->
+      <div id="panelTeam" class="hidden space-y-5">
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Comptes &amp; codes PIN</h2>
+              <p class="text-xs text-slate-500">
+                Seul Pierre (Super Responsable) peut ajouter des comptes ou modifier les codes PIN à 4 chiffres.
+              </p>
+            </div>
+            <button
+              type="button"
+              id="openAddProfileBtn"
+              class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold transition cursor-pointer self-start sm:self-auto"
+            >
+              + Ajouter un compte
+            </button>
+          </div>
+
+          <div id="profilesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Verrouillage automatique de session</h3>
+            <p class="text-xs text-slate-500">
+              Verrouille automatiquement l'application après une période d'inactivité sur la tablette.
+            </p>
+          </div>
+          <select
+            id="autoLockSelect"
+            class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-blue-500"
+          >
+            <option value="0">Désactivé</option>
+            <option value="1">1 minute</option>
+            <option value="3">3 minutes</option>
+            <option value="5">5 minutes</option>
+            <option value="15">15 minutes</option>
+          </select>
+        </section>
+
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Sauvegarde &amp; restauration JSON</h3>
+            <p class="text-xs text-slate-500">
+              Exportez une sauvegarde complète (tâches, validations, historique et codes PIN) ou restaurez un fichier JSON.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              id="exportBackupJsonBtn"
+              class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold transition cursor-pointer"
+            >
+              Exporter JSON
+            </button>
+            <label
+              for="importBackupJsonInput"
+              class="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs sm:text-sm font-bold transition cursor-pointer"
+            >
+              Importer JSON
+              <input type="file" id="importBackupJsonInput" accept="application/json,.json" class="hidden" />
+            </label>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Pied de page -->
+    <footer class="border-t border-slate-200 bg-white py-3.5 px-4 sm:px-6 lg:px-8 text-xs text-slate-500">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <span>Plan de Nettoyage — Tablette Équipe (BCV)</span>
+        <span>Fréquence glissante calculée depuis la dernière validation</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Tiroir de filtres (Macro zone, Zone, Catégorie, État/Fréquence) -->
+  <div id="filterDrawer" class="hidden fixed inset-0 z-40">
+    <div id="filterDrawerBackdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"></div>
+    <aside class="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl border-l border-slate-200 z-50 flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="text-base font-extrabold text-slate-900">Filtrer les tâches</h2>
+        <button
+          type="button"
+          id="closeFilterDrawerBtn"
+          class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer"
+        >
+          ×
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Macro zone</label>
+          <div id="draftMacroZoneOptions" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Zone / poste</label>
+          <div id="draftZoneOptions" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Catégorie</label>
+          <div id="draftCategoryOptions" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">État &amp; fréquence</label>
+          <div id="draftCriterionOptions" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2.5">
+        <button
+          type="button"
+          id="resetDrawerFiltersBtn"
+          class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-bold transition cursor-pointer"
+        >
+          Réinitialiser filtres
+        </button>
+        <button
+          type="button"
+          id="applyFiltersBtn"
+          class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-extrabold transition cursor-pointer"
+        >
+          Appliquer
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Modale de connexion par code PIN à 4 chiffres -->
+  <div id="pinModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-sm w-full p-6 space-y-5">
+      <div class="text-center space-y-1">
+        <h2 class="text-lg font-extrabold text-slate-900">Connexion par code PIN</h2>
+        <p class="text-xs text-slate-500">Saisissez votre code PIN à 4 chiffres</p>
+      </div>
+
+      <div id="pinDots" class="flex items-center justify-center gap-4 py-1">
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-300 bg-transparent"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-300 bg-transparent"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-300 bg-transparent"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-300 bg-transparent"></span>
+      </div>
+
+      <p id="pinErrorMsg" class="hidden text-center text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl py-2 px-3">
+        Code PIN incorrect
+      </p>
+
+      <div id="pinKeypad" class="grid grid-cols-3 gap-2.5">
+        <button type="button" data-digit="1" class="h-13 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">1</button>
+        <button type="button" data-digit="2" class="h-13 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">2</button>
+        <button type="button" data-digit="3" class="h-13 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">3</button>
+        <button type="button" data-digit="4" class="h-13 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">4</button>
+        <button type="button" data-digit="5" class="h-13 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">5</button>
+        <button type="button" data-digit="6" class="h-13 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">6</button>
+        <button type="button" data-digit="7" class="h-13 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">7</button>
+        <button type="button" data-digit="8" class="h-13 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">8</button>
+        <button type="button" data-digit="9" class="h-13 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">9</button>
+        <button type="button" data-action="clear" class="h-13 py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-extrabold text-slate-700 transition cursor-pointer">Effacer</button>
+        <button type="button" data-digit="0" class="h-13 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">0</button>
+        <button type="button" data-action="backspace" class="h-13 py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-sm font-extrabold text-slate-700 transition cursor-pointer">⌫</button>
+      </div>
+
+      <button
+        type="button"
+        id="cancelPinModalBtn"
+        class="hidden w-full py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+      >
+        Annuler
+      </button>
+    </div>
+  </div>
+
+  <!-- Modale création / modification de tâche -->
+  <div id="taskModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="taskModalTitle" class="text-lg font-extrabold text-slate-900">Nouvelle tâche</h2>
+        <button
+          type="button"
+          id="closeTaskModalBtn"
+          class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer"
+        >
+          ×
+        </button>
+      </div>
+
+      <form id="taskForm" class="space-y-3.5">
+        <input type="hidden" id="taskEditId" />
+
+        <div>
+          <label for="taskNameInput" class="block text-xs font-bold text-slate-700 mb-1">Nom de la tâche</label>
+          <input
+            type="text"
+            id="taskNameInput"
+            required
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-sm font-semibold"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label for="taskMacroZoneSelect" class="block text-xs font-bold text-slate-700 mb-1">Macro zone</label>
+            <select id="taskMacroZoneSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold">
+              <option value="Zone haute">Zone haute</option>
+              <option value="Zone basse">Zone basse</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="taskZoneSelect" class="block text-xs font-bold text-slate-700 mb-1">Zone / poste</label>
+            <select id="taskZoneSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold">
+              <option value="Comptoir">Comptoir</option>
+              <option value="Prépa">Prépa</option>
+              <option value="Saladette">Saladette</option>
+              <option value="Four">Four</option>
+              <option value="Couloir">Couloir</option>
+              <option value="Toilettes">Toilettes</option>
+              <option value="Cuisine">Cuisine</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="taskCategorySelect" class="block text-xs font-bold text-slate-700 mb-1">Catégorie</label>
+            <select id="taskCategorySelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold">
+              <option value="Nettoyage">Nettoyage</option>
+              <option value="Stock">Stock</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="taskFreqInput" class="block text-xs font-bold text-slate-700 mb-1">Fréquence (en jours)</label>
+            <input
+              type="number"
+              id="taskFreqInput"
+              min="1"
+              max="365"
+              value="7"
+              required
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-sm font-bold"
+            />
+          </div>
+
+          <div>
+            <label for="taskFreqLabelInput" class="block text-xs font-bold text-slate-700 mb-1">Libellé affiché (optionnel)</label>
+            <input
+              type="text"
+              id="taskFreqLabelInput"
+              placeholder="ex: 1/semaine, 1/3 jours..."
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-sm font-semibold"
+            />
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            id="deleteTaskFromModalBtn"
+            class="hidden px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs sm:text-sm font-bold transition cursor-pointer"
+          >
+            Supprimer cette tâche
+          </button>
+          <div class="flex items-center justify-end gap-2 ml-auto">
+            <button
+              type="button"
+              id="cancelTaskModalBtn"
+              class="px-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer"
+            >
+              Enregistrer
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale de confirmation de suppression d'une tâche -->
+  <div id="deleteTaskModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-sm w-full p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18" />
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+            <line x1="10" y1="11" x2="10" y2="17" />
+            <line x1="14" y1="11" x2="14" y2="17" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Supprimer la tâche</h2>
+          <p id="deleteTaskNameText" class="text-xs font-bold text-rose-700 truncate max-w-[230px]"></p>
+        </div>
+      </div>
+      <p class="text-sm text-slate-600">
+        Cette action supprimera définitivement la tâche de la liste active.
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          id="cancelDeleteTaskBtn"
+          class="px-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          id="confirmDeleteTaskBtn"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer"
+        >
+          Supprimer définitivement
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale ajout / modification de compte & PIN (Pierre) -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-sm w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="profileModalTitle" class="text-lg font-extrabold text-slate-900">Compte membre</h2>
+        <button
+          type="button"
+          id="closeProfileModalBtn"
+          class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer"
+        >
+          ×
+        </button>
+      </div>
+
+      <form id="profileForm" class="space-y-3.5">
+        <input type="hidden" id="profileEditId" />
+
+        <div>
+          <label for="profileNameInput" class="block text-xs font-bold text-slate-700 mb-1">Prénom / Nom</label>
+          <input
+            type="text"
+            id="profileNameInput"
+            required
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-sm font-semibold"
+          />
+        </div>
+
+        <div>
+          <label for="profilePinInput" class="block text-xs font-bold text-slate-700 mb-1">Code PIN (4 chiffres)</label>
+          <input
+            type="text"
+            id="profilePinInput"
+            inputmode="numeric"
+            pattern="\d{4}"
+            maxlength="4"
+            required
+            placeholder="0000"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none text-sm font-mono font-bold tracking-widest"
+          />
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            id="cancelProfileModalBtn"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-extrabold cursor-pointer"
+          >
+            Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale de confirmation Tout valider (Pierre uniquement) -->
+  <div id="validateAllModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-sm w-full p-6 space-y-4">
+      <h2 class="text-lg font-extrabold text-slate-900">Tout valider</h2>
+      <p class="text-sm text-slate-600">
+        Voulez-vous vraiment valider <strong id="validateAllCountText" class="text-slate-900">toutes les tâches</strong> à l'instant présent sous votre nom (Pierre) ?
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          id="cancelValidateAllBtn"
+          class="px-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          id="confirmValidateAllBtn"
+          class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-extrabold cursor-pointer"
+        >
+          Confirmer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'bcv_cleaning_tablet_v6';
+    const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+    const MACRO_ZONES = ['Zone haute', 'Zone basse'];
+    const SUB_ZONES = ['Comptoir', 'Prépa', 'Saladette', 'Four', 'Couloir', 'Toilettes', 'Cuisine'];
+    const CATEGORIES = ['Nettoyage', 'Stock'];
+    const CRITERIA_OPTIONS = [
+      { value: 'all', label: 'Toutes les tâches' },
+      { value: 'overdue', label: 'En retard' },
+      { value: 'soon', label: 'Bientôt dû (≤ 24h)' },
+      { value: 'ok', label: 'À jour' },
+      { value: 'freq_1', label: 'Quotidien (1/jour)' },
+      { value: 'freq_2_4', label: 'Tous les 2 à 4 jours' },
+      { value: 'freq_7', label: 'Hebdomadaire (1/semaine)' },
+      { value: 'freq_15_30', label: '2/mois ou 1/mois' },
+    ];
+
+    let isLocalStorageAvailable = true;
+    let appState = null;
+    let pendingDeleteTaskId = null;
+    let pinModalState = {
+      digits: '',
+      pendingAction: null,
+    };
+
+    function setStorageBannerState(available) {
+      isLocalStorageAvailable = Boolean(available);
+      const banner = document.getElementById('storageBlockedBanner');
+      const badge = document.getElementById('storageBadge');
+      const dot = document.getElementById('storageBadgeDot');
+      const text = document.getElementById('storageBadgeText');
+
+      if (banner) {
+        banner.classList.toggle('hidden', isLocalStorageAvailable);
+      }
+      if (badge && dot && text) {
+        if (isLocalStorageAvailable) {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          text.textContent = 'Stockage local actif';
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200';
+          dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+          text.textContent = 'Stockage bloqué';
+        }
+      }
+    }
+
+    function createInitialState() {
+      const now = Date.now();
+      const rawTasks = [
+        { id: 't-01', name: 'Dessus machine à café', macroZone: 'Zone haute', zone: 'Comptoir', category: 'Nettoyage', frequencyDays: 15, frequencyLabel: '2/mois (~15j)', offsetDays: 16 },
+        { id: 't-02', name: 'Détartrage machine à café', macroZone: 'Zone haute', zone: 'Comptoir', category: 'Nettoyage', frequencyDays: 30, frequencyLabel: '1/mois', offsetDays: 28 },
+        { id: 't-03', name: 'Dessous verres', macroZone: 'Zone haute', zone: 'Comptoir', category: 'Nettoyage', frequencyDays: 7, frequencyLabel: '1/semaine', offsetDays: 8 },
+        { id: 't-04', name: 'Réassort gobelets', macroZone: 'Zone haute', zone: 'Comptoir', category: 'Stock', frequencyDays: 3, frequencyLabel: '1/3 jours', offsetDays: 3.2 },
+        { id: 't-05', name: 'Évier et autour', macroZone: 'Zone haute', zone: 'Comptoir', category: 'Nettoyage', frequencyDays: 1, frequencyLabel: '1/jour', offsetDays: 1.1 },
+        { id: 't-06', name: 'Réassort (pailles, sucres, dessus gobelet)', macroZone: 'Zone haute', zone: 'Comptoir', category: 'Stock', frequencyDays: 3, frequencyLabel: '1/3 jours', offsetDays: 2.6 },
+        { id: 't-07', name: 'Pipettes monin', macroZone: 'Zone haute', zone: 'Comptoir', category: 'Nettoyage', frequencyDays: 7, frequencyLabel: '1/semaine', offsetDays: 6.4 },
+        { id: 't-08', name: 'Réassort couverts (emporter et sur place)', macroZone: 'Zone haute', zone: 'Prépa', category: 'Stock', frequencyDays: 15, frequencyLabel: '2/mois (~15j)', offsetDays: 12 },
+        { id: 't-09', name: 'Réassort sacs, donuts, sachets, couvert pot…)', macroZone: 'Zone haute', zone: 'Prépa', category: 'Stock', frequencyDays: 3, frequencyLabel: '1/3 jours', offsetDays: 2.8 },
+        { id: 't-10', name: 'Intérieur (sous saladette et dedans)', macroZone: 'Zone haute', zone: 'Saladette', category: 'Nettoyage', frequencyDays: 7, frequencyLabel: '1/semaine', offsetDays: 7.5 },
+        { id: 't-11', name: 'Frigo (portes et fond)', macroZone: 'Zone haute', zone: 'Saladette', category: 'Nettoyage', frequencyDays: 7, frequencyLabel: '1/semaine', offsetDays: 5 },
+        { id: 't-12', name: 'Arrière saladette', macroZone: 'Zone haute', zone: 'Saladette', category: 'Nettoyage', frequencyDays: 7, frequencyLabel: '1/semaine', offsetDays: 4 },
+        { id: 't-13', name: 'Descendre lavettes sales', macroZone: 'Zone haute', zone: 'Saladette', category: 'Nettoyage', frequencyDays: 3, frequencyLabel: '1/3 jours', offsetDays: 3.1 },
+        { id: 't-14', name: 'Intérieur merrychef éteint', macroZone: 'Zone haute', zone: 'Four', category: 'Nettoyage', frequencyDays: 4, frequencyLabel: 'Tous les 4j', offsetDays: 4.2 },
+        { id: 't-15', name: 'Sliceuse et plaque', macroZone: 'Zone haute', zone: 'Four', category: 'Nettoyage', frequencyDays: 1, frequencyLabel: '1/jour', offsetDays: 1.05 },
+        { id: 't-16', name: 'Réassort pot et couvercle krousti', macroZone: 'Zone haute', zone: 'Four', category: 'Stock', frequencyDays: 3, frequencyLabel: '1/3 jours', offsetDays: 2.5 },
+        { id: 't-17', name: 'Armoire donut', macroZone: 'Zone basse', zone: 'Couloir', category: 'Nettoyage', frequencyDays: 2, frequencyLabel: '1/2 jours', offsetDays: 2.1 },
+        { id: 't-18', name: 'Aspi sol (+escalier)', macroZone: 'Zone basse', zone: 'Couloir', category: 'Nettoyage', frequencyDays: 15, frequencyLabel: '2/mois (~15j)', offsetDays: 10 },
+        { id: 't-19', name: 'Changer poubelle toilette', macroZone: 'Zone basse', zone: 'Toilettes', category: 'Nettoyage', frequencyDays: 3, frequencyLabel: '1/3 jours', offsetDays: 2.9 },
+        { id: 't-20', name: 'Réassort toilettes (pq, essui-main, créme lavante)', macroZone: 'Zone basse', zone: 'Toilettes', category: 'Stock', frequencyDays: 2, frequencyLabel: '1/2 jours', offsetDays: 1.8 },
+        { id: 't-21', name: 'Sol, miroir, cuvette et évier toilettes', macroZone: 'Zone basse', zone: 'Toilettes', category: 'Nettoyage', frequencyDays: 7, frequencyLabel: '1/semaine', offsetDays: 6.8 },
+        { id: 't-22', name: 'Sol cuisine', macroZone: 'Zone basse', zone: 'Cuisine', category: 'Nettoyage', frequencyDays: 15, frequencyLabel: '2/mois (~15j)', offsetDays: 14.5 },
+        { id: 't-23', name: 'Frigo (porte et intérieur)', macroZone: 'Zone basse', zone: 'Cuisine', category: 'Nettoyage', frequencyDays: 7, frequencyLabel: '1/semaine', offsetDays: 3 },
+      ];
+
+      return {
+        activeTab: 'tasks',
+        autoLockMinutes: 3,
+        loggedInUserId: null,
+        lastActiveAt: now,
+        updatedAt: now,
+        filterPanelOpen: false,
+        users: [
+          { id: 'pierre', name: 'Pierre', role: 'super_admin', pin: '1111' },
+          { id: 'malone', name: 'Malone', role: 'responsable', pin: '2222' },
+          { id: 'lucas', name: 'Lucas', role: 'responsable', pin: '3333' },
+        ],
+        tasks: rawTasks.map((t) => ({
+          id: t.id,
+          name: t.name,
+          macroZone: t.macroZone,
+          zone: t.zone,
+          category: t.category,
+          frequencyDays: t.frequencyDays,
+          frequencyLabel: t.frequencyLabel,
+          lastValidatedAt: now - t.offsetDays * MS_PER_DAY,
+          lastValidatedById: 'pierre',
+          lastValidatedByName: 'Pierre',
+        })),
+        history: [],
+        filters: {
+          search: '',
+          macroZone: 'all',
+          zone: 'all',
+          category: 'all',
+          criterion: 'all',
+        },
+        draftFilters: {
+          macroZone: 'all',
+          zone: 'all',
+          category: 'all',
+          criterion: 'all',
+        },
+      };
+    }
+
+    function normalizeImportedData(parsed) {
+      if (!parsed || typeof parsed !== 'object') return false;
+      const fallback = createInitialState();
+      const hasUsers = Array.isArray(parsed.users) && parsed.users.length > 0;
+      const hasTasks = Array.isArray(parsed.tasks) && parsed.tasks.length > 0;
+      if (!hasUsers && !hasTasks) return false;
+
+      const users = hasUsers
+        ? parsed.users.map((u, idx) => {
+            const isPierre =
+              u.id === 'pierre' ||
+              u.role === 'super_admin' ||
+              String(u.name || '').trim().toLowerCase() === 'pierre';
+            const cleanPin = String(u.pin ?? '').trim();
+            return {
+              id: u.id || `user-${idx + 1}`,
+              name: String(u.name || `Membre ${idx + 1}`).trim(),
+              role: isPierre ? 'super_admin' : 'responsable',
+              pin: /^\d{4}$/.test(cleanPin) ? cleanPin : '1111',
+            };
+          })
+        : fallback.users;
+
+      const tasks = hasTasks
+        ? parsed.tasks.map((t, idx) => ({
+            id: t.id || `task-${idx + 1}`,
+            name: String(t.name || `Tâche ${idx + 1}`).trim(),
+            macroZone: MACRO_ZONES.includes(t.macroZone) ? t.macroZone : 'Zone haute',
+            zone: SUB_ZONES.includes(t.zone) ? t.zone : 'Comptoir',
+            category: CATEGORIES.includes(t.category) ? t.category : 'Nettoyage',
+            frequencyDays: Math.max(1, Math.min(365, Number(t.frequencyDays) || 7)),
+            frequencyLabel:
+              String(t.frequencyLabel || '').trim() ||
+              getDefaultFrequencyLabel(Math.max(1, Math.min(365, Number(t.frequencyDays) || 7))),
+            lastValidatedAt: Number(t.lastValidatedAt) || Date.now(),
+            lastValidatedById: t.lastValidatedById || 'pierre',
+            lastValidatedByName: t.lastValidatedByName || 'Pierre',
+          }))
+        : fallback.tasks;
+
+      appState.autoLockMinutes =
+        typeof parsed.autoLockMinutes === 'number' ? parsed.autoLockMinutes : fallback.autoLockMinutes;
+      appState.updatedAt = Number(parsed.updatedAt) || Date.now();
+      appState.users = users;
+      appState.tasks = tasks;
+      appState.history = Array.isArray(parsed.history) ? parsed.history : [];
+      // Toujours démarrer verrouillé à chaque chargement ou actualisation
+      appState.loggedInUserId = null;
+      return true;
+    }
+
+    function saveState() {
+      if (!appState) return false;
+      appState.updatedAt = Date.now();
+      const payload = {
+        version: 6,
+        updatedAt: appState.updatedAt,
+        autoLockMinutes: appState.autoLockMinutes,
+        users: appState.users,
+        tasks: appState.tasks,
+        history: appState.history,
+      };
+
+      try {
+        const serialized = JSON.stringify(payload);
+        localStorage.setItem(STORAGE_KEY, serialized);
+        // Vérification immédiate de relecture (read-back check)
+        const readBack = localStorage.getItem(STORAGE_KEY);
+        if (!readBack || JSON.parse(readBack).updatedAt !== payload.updatedAt) {
+          setStorageBannerState(false);
+          return false;
+        }
+        setStorageBannerState(true);
+        return true;
+      } catch (_) {
+        setStorageBannerState(false);
+        return false;
+      }
+    }
+
+    function loadState() {
+      appState = createInitialState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          normalizeImportedData(parsed);
+        }
+        // Test d'écriture/relecture pour détecter les iframes bloqués
+        const probeKey = `${STORAGE_KEY}_probe`;
+        const probeVal = String(Date.now());
+        localStorage.setItem(probeKey, probeVal);
+        const verified = localStorage.getItem(probeKey) === probeVal;
+        localStorage.removeItem(probeKey);
+        setStorageBannerState(verified);
+      } catch (_) {
+        setStorageBannerState(false);
+      }
+      // Toujours forcer loggedInUserId à null au chargement ou à l'actualisation
+      appState.loggedInUserId = null;
+      appState.lastActiveAt = Date.now();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function getDefaultFrequencyLabel(days) {
+      const d = Number(days) || 7;
+      if (d === 1) return '1/jour';
+      if (d === 2) return '1/2 jours';
+      if (d === 3) return '1/3 jours';
+      if (d === 4) return 'Tous les 4j';
+      if (d === 7) return '1/semaine';
+      if (d === 15) return '2/mois (~15j)';
+      if (d === 30) return '1/mois';
+      return `Tous les ${d}j`;
+    }
+
+    function getLoggedInUser() {
+      if (!appState || !appState.loggedInUserId) return null;
+      return appState.users.find((u) => u.id === appState.loggedInUserId) || null;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-600 text-white',
+        warning: 'bg-amber-600 text-white',
+        info: 'bg-slate-900 text-white',
+      };
+      toast.className = `px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-bold transition-all duration-200 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-1');
+        setTimeout(() => toast.remove(), 220);
+      }, 2800);
+    }
+
+    function getTaskStatus(task) {
+      const now = Date.now();
+      const freqMs = Math.max(1, Number(task.frequencyDays) || 1) * MS_PER_DAY;
+      const lastTs = Number(task.lastValidatedAt) || now;
+      const dueAt = lastTs + freqMs;
+      const remainingMs = dueAt - now;
+
+      if (remainingMs <= 0) {
+        const overdueDays = Math.max(1, Math.ceil(Math.abs(remainingMs) / MS_PER_DAY));
+        return {
+          code: 'overdue',
+          dueAt,
+          remainingMs,
+          detailText: overdueDays === 1 ? 'En retard (1j)' : `En retard (${overdueDays}j)`,
+        };
+      }
+      if (remainingMs <= MS_PER_DAY) {
+        const hoursLeft = Math.max(1, Math.ceil(remainingMs / (60 * 60 * 1000)));
+        return {
+          code: 'soon',
+          dueAt,
+          remainingMs,
+          detailText: `À faire sous ${hoursLeft}h`,
+        };
+      }
+      const daysLeft = Math.ceil(remainingMs / MS_PER_DAY);
+      return {
+        code: 'ok',
+        dueAt,
+        remainingMs,
+        detailText: `Dans ${daysLeft}j`,
+      };
+    }
+
+    function switchTab(tabName) {
+      appState.activeTab = tabName;
+      const panels = {
+        tasks: document.getElementById('panelTasks'),
+        history: document.getElementById('panelHistory'),
+        team: document.getElementById('panelTeam'),
+      };
+      const buttons = {
+        tasks: document.getElementById('tabTasksBtn'),
+        history: document.getElementById('tabHistoryBtn'),
+        team: document.getElementById('tabTeamBtn'),
+      };
+
+      Object.keys(panels).forEach((key) => {
+        const active = key === tabName;
+        if (panels[key]) panels[key].classList.toggle('hidden', !active);
+        if (buttons[key]) {
+          buttons[key].className = active
+            ? 'px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-white shadow-2xs transition cursor-pointer whitespace-nowrap'
+            : 'px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer whitespace-nowrap';
+        }
+      });
+
+      if (tabName === 'history') renderHistory();
+      if (tabName === 'team') renderTeamSettings();
+    }
+
+    function renderUserHeader() {
+      const user = getLoggedInUser();
+      const nameEl = document.getElementById('currentUserName');
+      const roleEl = document.getElementById('currentUserRole');
+      const avatarEl = document.getElementById('currentUserAvatar');
+      const validateAllBtn = document.getElementById('validateAllPierreBtn');
+      const openAddTaskBtn = document.getElementById('openAddTaskBtn');
+      const tabTeamBtn = document.getElementById('tabTeamBtn');
+
+      if (!user) {
+        if (nameEl) nameEl.textContent = 'Verrouillé';
+        if (roleEl) roleEl.textContent = 'Saisissez votre code PIN';
+        if (avatarEl) avatarEl.textContent = '?';
+        if (validateAllBtn) validateAllBtn.classList.add('hidden');
+        if (openAddTaskBtn) openAddTaskBtn.classList.add('hidden');
+        if (tabTeamBtn) tabTeamBtn.classList.add('hidden');
+        return;
+      }
+
+      const isPierre = user.role === 'super_admin' || user.id === 'pierre';
+      if (nameEl) nameEl.textContent = user.name;
+      if (roleEl) roleEl.textContent = isPierre ? 'Super Responsable' : 'Responsable';
+      if (avatarEl) avatarEl.textContent = user.name.slice(0, 1).toUpperCase();
+      if (validateAllBtn) validateAllBtn.classList.toggle('hidden', !isPierre);
+      if (openAddTaskBtn) openAddTaskBtn.classList.remove('hidden');
+      if (tabTeamBtn) tabTeamBtn.classList.toggle('hidden', !isPierre);
+    }
+
+    function renderKpis() {
+      let overdue = 0;
+      let soon = 0;
+      let ok = 0;
+
+      appState.tasks.forEach((task) => {
+        const code = getTaskStatus(task).code;
+        if (code === 'overdue') overdue++;
+        else if (code === 'soon') soon++;
+        else ok++;
+      });
+
+      const elOverdue = document.getElementById('kpiOverdueCount');
+      const elSoon = document.getElementById('kpiSoonCount');
+      const elOk = document.getElementById('kpiOkCount');
+      const elTotal = document.getElementById('kpiTotalCount');
+      if (elOverdue) elOverdue.textContent = String(overdue);
+      if (elSoon) elSoon.textContent = String(soon);
+      if (elOk) elOk.textContent = String(ok);
+      if (elTotal) elTotal.textContent = String(appState.tasks.length);
+    }
+
+    function computeQuickStatusCounts() {
+      const f = appState.filters;
+      const baseTasks = appState.tasks.filter((task) => {
+        if (f.search && f.search.trim()) {
+          const q = f.search.trim().toLowerCase();
+          const hay = `${task.name} ${task.macroZone} ${task.zone} ${task.category}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (f.macroZone !== 'all' && task.macroZone !== f.macroZone) return false;
+        if (f.zone !== 'all' && task.zone !== f.zone) return false;
+        if (f.category !== 'all' && task.category !== f.category) return false;
+
+        if (f.criterion && !['all', 'overdue', 'soon', 'ok'].includes(f.criterion)) {
+          const d = Number(task.frequencyDays) || 1;
+          if (f.criterion === 'freq_1' && d !== 1) return false;
+          if (f.criterion === 'freq_2_4' && (d < 2 || d > 4)) return false;
+          if (f.criterion === 'freq_7' && d !== 7) return false;
+          if (f.criterion === 'freq_15_30' && d < 15) return false;
+        }
+        return true;
+      });
+
+      let overdue = 0;
+      let soon = 0;
+      let ok = 0;
+
+      baseTasks.forEach((task) => {
+        const code = getTaskStatus(task).code;
+        if (code === 'overdue') overdue++;
+        else if (code === 'soon') soon++;
+        else ok++;
+      });
+
+      return {
+        all: baseTasks.length,
+        overdue,
+        soon,
+        ok,
+      };
+    }
+
+    function renderQuickStatusFilters(counts) {
+      const container = document.getElementById('quickStatusFilters');
+      if (!container) return;
+
+      const resolvedCounts = counts || computeQuickStatusCounts();
+      const currentCriterion = appState.filters.criterion;
+      const activeQuick = ['all', 'overdue', 'soon', 'ok'].includes(currentCriterion) ? currentCriterion : null;
+
+      const countMap = {
+        all: resolvedCounts.all,
+        overdue: resolvedCounts.overdue,
+        soon: resolvedCounts.soon,
+        ok: resolvedCounts.ok,
+      };
+
+      const activeStyles = {
+        all: 'bg-slate-900 text-white border-slate-900 shadow-2xs',
+        overdue: 'bg-rose-600 text-white border-rose-600 shadow-2xs',
+        soon: 'bg-amber-600 text-white border-amber-600 shadow-2xs',
+        ok: 'bg-emerald-600 text-white border-emerald-600 shadow-2xs',
+      };
+
+      const inactiveStyles = {
+        all: 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50',
+        overdue: 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50/60',
+        soon: 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50/60',
+        ok: 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50/60',
+      };
+
+      container.querySelectorAll('button[data-quick-status]').forEach((btn) => {
+        const statusKey = btn.dataset.quickStatus;
+        const isSelected = activeQuick === statusKey;
+        btn.className = `quick-status-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+          isSelected ? activeStyles[statusKey] : inactiveStyles[statusKey]
+        }`;
+
+        const badge = btn.querySelector(`[data-quick-count="${statusKey}"]`);
+        if (badge) {
+          badge.textContent = String(countMap[statusKey] ?? 0);
+          badge.className = isSelected
+            ? 'px-1.5 py-0.5 rounded-full text-[11px] bg-white/20 text-white'
+            : 'px-1.5 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-800';
+        }
+      });
+    }
+
+    function applyDraftFilters() {
+      appState.filters.macroZone = appState.draftFilters.macroZone;
+      appState.filters.zone = appState.draftFilters.zone;
+      appState.filters.category = appState.draftFilters.category;
+      appState.filters.criterion = appState.draftFilters.criterion;
+      setFilterPanelOpen(false);
+      renderFilterSummary();
+      renderTasks();
+    }
+
+    function resetAllFilters() {
+      appState.filters = {
+        search: '',
+        macroZone: 'all',
+        zone: 'all',
+        category: 'all',
+        criterion: 'all',
+      };
+      appState.draftFilters = {
+        macroZone: 'all',
+        zone: 'all',
+        category: 'all',
+        criterion: 'all',
+      };
+      const searchInput = document.getElementById('searchInput');
+      if (searchInput) searchInput.value = '';
+      setFilterPanelOpen(false);
+      renderFilterSummary();
+      renderTasks();
+    }
+
+    function renderFilterSummary() {
+      const f = appState.filters;
+      const pills = [];
+      if (f.macroZone !== 'all') pills.push({ key: 'macroZone', label: f.macroZone });
+      if (f.zone !== 'all') pills.push({ key: 'zone', label: f.zone });
+      if (f.category !== 'all') pills.push({ key: 'category', label: f.category });
+      if (f.criterion !== 'all') {
+        const found = CRITERIA_OPTIONS.find((c) => c.value === f.criterion);
+        pills.push({ key: 'criterion', label: found ? found.label : f.criterion });
+      }
+
+      const badge = document.getElementById('activeFilterCountBadge');
+      if (badge) {
+        badge.textContent = String(pills.length);
+        badge.classList.toggle('hidden', pills.length === 0);
+      }
+
+      const container = document.getElementById('activeFilterPills');
+      if (!container) return;
+      if (pills.length === 0) {
+        container.innerHTML = '';
+        container.classList.add('hidden');
+        return;
+      }
+
+      container.classList.remove('hidden');
+      container.innerHTML = pills
+        .map(
+          (p) => `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200">
+            ${escapeHtml(p.label)}
+            <button type="button" data-clear-filter="${p.key}" class="hover:text-blue-950 font-extrabold cursor-pointer">×</button>
+          </span>`
+        )
+        .join('');
+
+      container.querySelectorAll('button[data-clear-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          appState.filters[btn.dataset.clearFilter] = 'all';
+          renderFilterSummary();
+          renderTasks();
+        });
+      });
+    }
+
+    function matchesFilters(task) {
+      const f = appState.filters;
+      if (f.search.trim()) {
+        const q = f.search.trim().toLowerCase();
+        const hay = `${task.name} ${task.macroZone} ${task.zone} ${task.category}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (f.macroZone !== 'all' && task.macroZone !== f.macroZone) return false;
+      if (f.zone !== 'all' && task.zone !== f.zone) return false;
+      if (f.category !== 'all' && task.category !== f.category) return false;
+
+      if (f.criterion !== 'all') {
+        const code = getTaskStatus(task).code;
+        const d = Number(task.frequencyDays) || 1;
+        if (f.criterion === 'overdue' && code !== 'overdue') return false;
+        if (f.criterion === 'soon' && code !== 'soon') return false;
+        if (f.criterion === 'ok' && code !== 'ok') return false;
+        if (f.criterion === 'freq_1' && d !== 1) return false;
+        if (f.criterion === 'freq_2_4' && (d < 2 || d > 4)) return false;
+        if (f.criterion === 'freq_7' && d !== 7) return false;
+        if (f.criterion === 'freq_15_30' && d < 15) return false;
+      }
+      return true;
+    }
+
+    function validateTask(taskId) {
+      requireLogin((actor) => {
+        const task = appState.tasks.find((t) => t.id === taskId);
+        if (!task) return;
+        const now = Date.now();
+        task.lastValidatedAt = now;
+        task.lastValidatedById = actor.id;
+        task.lastValidatedByName = actor.name;
+
+        appState.history.unshift({
+          id: `h-${now}-${task.id}`,
+          taskId: task.id,
+          taskName: task.name,
+          macroZone: task.macroZone,
+          zone: task.zone,
+          category: task.category,
+          userId: actor.id,
+          userName: actor.name,
+          validatedAt: now,
+          frequencyDays: task.frequencyDays,
+          note: '',
+        });
+
+        if (appState.history.length > 500) {
+          appState.history = appState.history.slice(0, 500);
+        }
+
+        saveState();
+        renderAll();
+        showToast(`« ${task.name} » validée par ${actor.name}.`, 'success');
+      });
+    }
+
+    function renderTasks() {
+      const grid = document.getElementById('tasksGrid');
+      const countEl = document.getElementById('tasksResultCount');
+      if (!grid) return;
+
+      const rank = { overdue: 0, soon: 1, ok: 2 };
+      const filtered = appState.tasks
+        .filter(matchesFilters)
+        .sort((a, b) => {
+          const sa = getTaskStatus(a);
+          const sb = getTaskStatus(b);
+          if (rank[sa.code] !== rank[sb.code]) return rank[sa.code] - rank[sb.code];
+          return sa.remainingMs - sb.remainingMs;
+        });
+
+      if (countEl) {
+        countEl.textContent = `${filtered.length} tâche${filtered.length > 1 ? 's' : ''} affichée${filtered.length > 1 ? 's' : ''}`;
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <p class="text-sm font-bold text-slate-700">Aucune tâche ne correspond aux filtres sélectionnés.</p>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map((task) => {
+          const st = getTaskStatus(task);
+          let borderCls = 'border-slate-200';
+          let badgeCls = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+          if (st.code === 'overdue') {
+            borderCls = 'border-rose-300 bg-rose-50/20';
+            badgeCls = 'bg-rose-50 text-rose-700 border-rose-200';
+          } else if (st.code === 'soon') {
+            borderCls = 'border-amber-300 bg-amber-50/20';
+            badgeCls = 'bg-amber-50 text-amber-800 border-amber-200';
+          }
+
+          const freqLabel = task.frequencyLabel || getDefaultFrequencyLabel(task.frequencyDays);
+
+          return `
+            <article class="bg-white rounded-2xl border ${borderCls} shadow-2xs p-4 flex flex-col justify-between gap-3">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(task.name)}</h3>
+                <span class="shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeCls}">
+                  ${escapeHtml(st.detailText)}
+                </span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">
+                  ${escapeHtml(freqLabel)}
+                </span>
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-delete-task="${escapeHtml(task.id)}"
+                    title="Supprimer la tâche"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 6h18" />
+                      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                    </svg>
+                    <span>Supprimer</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-edit-task="${escapeHtml(task.id)}"
+                    class="px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition cursor-pointer"
+                  >
+                    Modifier
+                  </button>
+                  <button
+                    type="button"
+                    data-validate-task="${escapeHtml(task.id)}"
+                    class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-2xs transition cursor-pointer"
+                  >
+                    Valider
+                  </button>
+                </div>
+              </div>
+            </article>`;
+        })
+        .join('');
+
+      grid.querySelectorAll('button[data-delete-task]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          requireLogin(() => openDeleteTaskModal(btn.dataset.deleteTask));
+        });
+      });
+
+      grid.querySelectorAll('button[data-validate-task]').forEach((btn) => {
+        btn.addEventListener('click', () => validateTask(btn.dataset.validateTask));
+      });
+
+      grid.querySelectorAll('button[data-edit-task]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          requireLogin(() => openTaskModal(btn.dataset.editTask));
+        });
+      });
+    }
+
+    function openDeleteTaskModal(taskId) {
+      const task = appState.tasks.find((t) => t.id === taskId);
+      if (!task) return;
+      pendingDeleteTaskId = task.id;
+      const nameTextEl = document.getElementById('deleteTaskNameText');
+      if (nameTextEl) nameTextEl.textContent = task.name;
+      const modal = document.getElementById('deleteTaskModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeDeleteTaskModal() {
+      pendingDeleteTaskId = null;
+      const modal = document.getElementById('deleteTaskModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function confirmDeleteTask() {
+      requireLogin((actor) => {
+        if (!pendingDeleteTaskId) {
+          closeDeleteTaskModal();
+          return;
+        }
+        const idx = appState.tasks.findIndex((t) => t.id === pendingDeleteTaskId);
+        if (idx === -1) {
+          closeDeleteTaskModal();
+          return;
+        }
+
+        const removedTask = appState.tasks[idx];
+        const now = Date.now();
+        appState.tasks.splice(idx, 1);
+
+        appState.history.unshift({
+          id: `h-${now}-del-${removedTask.id}`,
+          action: 'Suppression',
+          taskId: removedTask.id,
+          taskName: removedTask.name,
+          macroZone: removedTask.macroZone,
+          zone: removedTask.zone,
+          category: removedTask.category,
+          userId: actor.id,
+          userName: actor.name,
+          validatedAt: now,
+          dateIso: new Date(now).toISOString(),
+          frequencyDays: removedTask.frequencyDays,
+          note: 'Tâche supprimée du plan',
+        });
+
+        if (appState.history.length > 500) {
+          appState.history = appState.history.slice(0, 500);
+        }
+
+        closeDeleteTaskModal();
+        saveState();
+        renderAll();
+        showToast(`« ${removedTask.name} » supprimée par ${actor.name}.`, 'warning');
+      });
+    }
+
+    function openTaskModal(taskId) {
+      const modal = document.getElementById('taskModal');
+      const titleEl = document.getElementById('taskModalTitle');
+      const editIdEl = document.getElementById('taskEditId');
+      const nameEl = document.getElementById('taskNameInput');
+      const macroEl = document.getElementById('taskMacroZoneSelect');
+      const zoneEl = document.getElementById('taskZoneSelect');
+      const catEl = document.getElementById('taskCategorySelect');
+      const freqEl = document.getElementById('taskFreqInput');
+      const freqLabelEl = document.getElementById('taskFreqLabelInput');
+      const deleteFromModalBtn = document.getElementById('deleteTaskFromModalBtn');
+      if (!modal) return;
+
+      if (taskId) {
+        const task = appState.tasks.find((t) => t.id === taskId);
+        if (!task) return;
+        titleEl.textContent = 'Modifier la tâche';
+        editIdEl.value = task.id;
+        nameEl.value = task.name;
+        macroEl.value = task.macroZone || 'Zone haute';
+        zoneEl.value = task.zone || 'Comptoir';
+        catEl.value = task.category || 'Nettoyage';
+        freqEl.value = String(task.frequencyDays || 7);
+        freqLabelEl.value = task.frequencyLabel || '';
+        if (deleteFromModalBtn) deleteFromModalBtn.classList.remove('hidden');
+      } else {
+        titleEl.textContent = 'Nouvelle tâche';
+        editIdEl.value = '';
+        nameEl.value = '';
+        macroEl.value = 'Zone haute';
+        zoneEl.value = 'Comptoir';
+        catEl.value = 'Nettoyage';
+        freqEl.value = '7';
+        freqLabelEl.value = '';
+        if (deleteFromModalBtn) deleteFromModalBtn.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeTaskModal() {
+      const modal = document.getElementById('taskModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function requireLogin(callback) {
+      const user = getLoggedInUser();
+      if (user) {
+        appState.lastActiveAt = Date.now();
+        callback(user);
+        return;
+      }
+      openPinModal(callback);
+    }
+
+    function openPinModal(pendingAction = null) {
+      pinModalState.digits = '';
+      pinModalState.pendingAction = typeof pendingAction === 'function' ? pendingAction : null;
+      const modal = document.getElementById('pinModal');
+      const errEl = document.getElementById('pinErrorMsg');
+      const cancelBtn = document.getElementById('cancelPinModalBtn');
+      if (errEl) errEl.classList.add('hidden');
+      if (cancelBtn) {
+        cancelBtn.classList.toggle('hidden', !getLoggedInUser());
+      }
+      updatePinDots();
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closePinModal() {
+      if (!getLoggedInUser()) return;
+      pinModalState.digits = '';
+      pinModalState.pendingAction = null;
+      const modal = document.getElementById('pinModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function updatePinDots() {
+      const dots = document.querySelectorAll('#pinDots .pin-dot');
+      dots.forEach((dot, idx) => {
+        const filled = idx < pinModalState.digits.length;
+        dot.className = filled
+          ? 'pin-dot w-3.5 h-3.5 rounded-full bg-slate-900 scale-110'
+          : 'pin-dot w-3.5 h-3.5 rounded-full border-2 border-slate-300 bg-transparent';
+      });
+    }
+
+    function handlePinDigit(digit) {
+      if (pinModalState.digits.length >= 4) return;
+      pinModalState.digits += String(digit);
+      updatePinDots();
+
+      if (pinModalState.digits.length === 4) {
+        const entered = pinModalState.digits;
+        const matched = appState.users.find((u) => String(u.pin) === entered);
+        if (!matched) {
+          const errEl = document.getElementById('pinErrorMsg');
+          if (errEl) errEl.classList.remove('hidden');
+          setTimeout(() => {
+            pinModalState.digits = '';
+            updatePinDots();
+          }, 320);
+          return;
+        }
+
+        appState.loggedInUserId = matched.id;
+        appState.lastActiveAt = Date.now();
+        const pending = pinModalState.pendingAction;
+        pinModalState.digits = '';
+        pinModalState.pendingAction = null;
+        const modal = document.getElementById('pinModal');
+        if (modal) modal.classList.add('hidden');
+
+        if (matched.role !== 'super_admin' && appState.activeTab === 'team') {
+          switchTab('tasks');
+        }
+        renderAll();
+        showToast(`Connecté en tant que ${matched.name}.`, 'success');
+        if (pending) pending(matched);
+      }
+    }
+
+    function renderHistory() {
+      const tbody = document.getElementById('historyTableBody');
+      const userFilter = document.getElementById('historyUserFilter');
+      const dateFilter = document.getElementById('historyDateFilter');
+      if (!tbody) return;
+
+      if (userFilter) {
+        const prev = userFilter.value || 'all';
+        userFilter.innerHTML = ['<option value="all">Tous les membres</option>']
+          .concat(appState.users.map((u) => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)}</option>`))
+          .join('');
+        userFilter.value = appState.users.some((u) => u.id === prev) ? prev : 'all';
+      }
+
+      const selectedUser = userFilter ? userFilter.value : 'all';
+      const selectedDate = dateFilter ? dateFilter.value : '';
+
+      const items = appState.history.filter((entry) => {
+        if (selectedUser !== 'all' && entry.userId !== selectedUser) return false;
+        if (selectedDate) {
+          const isoDay = new Date(entry.validatedAt).toISOString().slice(0, 10);
+          if (isoDay !== selectedDate) return false;
+        }
+        return true;
+      });
+
+      if (items.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="px-4 py-8 text-center text-sm text-slate-500">
+              Aucune validation enregistrée pour cette sélection.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = items
+        .map((entry) => {
+          const dateLabel = new Date(entry.validatedAt).toLocaleString('fr-FR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          });
+          return `
+            <tr class="hover:bg-slate-50/70">
+              <td class="px-4 py-3 text-xs font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(dateLabel)}</td>
+              <td class="px-4 py-3 text-xs font-extrabold text-slate-900">${escapeHtml(entry.taskName)}</td>
+              <td class="px-4 py-3 text-xs text-slate-600">${escapeHtml(entry.zone)} (${escapeHtml(entry.macroZone)})</td>
+              <td class="px-4 py-3 text-xs font-bold text-blue-700">${escapeHtml(entry.userName)}</td>
+              <td class="px-4 py-3 text-xs text-slate-500">${escapeHtml(entry.note || '—')}</td>
+            </tr>`;
+        })
+        .join('');
+    }
+
+    function exportHistoryCsv() {
+      const headers = ['Date et heure', 'Tâche', 'Macro zone', 'Zone', 'Catégorie', 'Validé par', 'Fréquence (jours)', 'Note'];
+      const rows = appState.history.map((h) => [
+        new Date(h.validatedAt).toLocaleString('fr-FR'),
+        h.taskName,
+        h.macroZone,
+        h.zone,
+        h.category,
+        h.userName,
+        h.frequencyDays,
+        h.note || '',
+      ]);
+      const csv = [headers, ...rows]
+        .map((r) => r.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(';'))
+        .join('\n');
+
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `historique-nettoyage-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function renderTeamSettings() {
+      const grid = document.getElementById('profilesGrid');
+      const autoLockSelect = document.getElementById('autoLockSelect');
+      const actor = getLoggedInUser();
+      const isSuperAdmin = Boolean(actor && actor.role === 'super_admin');
+
+      if (autoLockSelect) {
+        autoLockSelect.value = String(appState.autoLockMinutes ?? 3);
+      }
+      if (!grid) return;
+
+      grid.innerHTML = appState.users
+        .map((user) => {
+          const isPierre = user.role === 'super_admin' || user.id === 'pierre';
+          return `
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-slate-900 text-white font-extrabold flex items-center justify-center shrink-0">
+                  ${escapeHtml(user.name.slice(0, 1).toUpperCase())}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(user.name)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                      isPierre ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-800'
+                    }">
+                      ${isPierre ? 'Super Responsable' : 'Responsable'}
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-0.5">
+                    PIN : <span class="font-mono font-bold text-slate-800">${escapeHtml(user.pin)}</span>
+                  </p>
+                </div>
+              </div>
+              ${
+                isSuperAdmin
+                  ? `<button type="button" data-edit-profile="${escapeHtml(user.id)}" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer shrink-0">Modifier</button>`
+                  : ''
+              }
+            </div>`;
+        })
+        .join('');
+
+      grid.querySelectorAll('button[data-edit-profile]').forEach((btn) => {
+        btn.addEventListener('click', () => openProfileModal(btn.dataset.editProfile));
+      });
+    }
+
+    function openProfileModal(userId) {
+      const actor = getLoggedInUser();
+      if (!actor || actor.role !== 'super_admin') {
+        showToast('Seul Pierre peut gérer les comptes.', 'warning');
+        return;
+      }
+      const modal = document.getElementById('profileModal');
+      const titleEl = document.getElementById('profileModalTitle');
+      const editIdEl = document.getElementById('profileEditId');
+      const nameEl = document.getElementById('profileNameInput');
+      const pinEl = document.getElementById('profilePinInput');
+      if (!modal) return;
+
+      if (userId) {
+        const user = appState.users.find((u) => u.id === userId);
+        if (!user) return;
+        titleEl.textContent = `Modifier ${user.name}`;
+        editIdEl.value = user.id;
+        nameEl.value = user.name;
+        pinEl.value = user.pin;
+      } else {
+        titleEl.textContent = 'Ajouter un compte';
+        editIdEl.value = '';
+        nameEl.value = '';
+        pinEl.value = '';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeProfileModal() {
+      const modal = document.getElementById('profileModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function executeValidateAllAsPierre() {
+      const actor = getLoggedInUser();
+      const modal = document.getElementById('validateAllModal');
+      if (!actor || actor.role !== 'super_admin' || actor.id !== 'pierre') {
+        if (modal) modal.classList.add('hidden');
+        showToast('Action réservée uniquement à Pierre.', 'warning');
+        return;
+      }
+
+      const now = Date.now();
+      appState.tasks.forEach((task) => {
+        task.lastValidatedAt = now;
+        task.lastValidatedById = actor.id;
+        task.lastValidatedByName = actor.name;
+        appState.history.unshift({
+          id: `h-${now}-${task.id}`,
+          taskId: task.id,
+          taskName: task.name,
+          macroZone: task.macroZone,
+          zone: task.zone,
+          category: task.category,
+          userId: actor.id,
+          userName: actor.name,
+          validatedAt: now,
+          frequencyDays: task.frequencyDays,
+          note: 'Validation groupée (Tout valider)',
+        });
+      });
+
+      if (appState.history.length > 500) {
+        appState.history = appState.history.slice(0, 500);
+      }
+
+      if (modal) modal.classList.add('hidden');
+      saveState();
+      renderAll();
+      showToast(`Toutes les tâches (${appState.tasks.length}) ont été validées par Pierre.`, 'success');
+    }
+
+    function bindEvents() {
+      const on = (id, evt, fn) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener(evt, fn);
+      };
+
+      on('tabTasksBtn', 'click', () => switchTab('tasks'));
+      on('tabHistoryBtn', 'click', () => switchTab('history'));
+      on('tabTeamBtn', 'click', () => switchTab('team'));
+
+      on('switchUserBtn', 'click', () => openPinModal(null));
+      on('lockSessionBtn', 'click', () => {
+        appState.loggedInUserId = null;
+        renderAll();
+        openPinModal(null);
+      });
+
+      on('searchInput', 'input', (e) => {
+        appState.filters.search = e.target.value;
+        renderFilterSummary();
+        renderTasks();
+      });
+
+      on('toggleFilterDrawerBtn', 'click', () => setFilterPanelOpen(!appState.filterPanelOpen));
+      on('closeFilterDrawerBtn', 'click', () => setFilterPanelOpen(false));
+      on('filterDrawerBackdrop', 'click', () => setFilterPanelOpen(false));
+      on('applyFiltersBtn', 'click', applyDraftFilters);
+      on('resetDrawerFiltersBtn', 'click', resetAllFilters);
+
+      const quickFiltersEl = document.getElementById('quickStatusFilters');
+      if (quickFiltersEl) {
+        quickFiltersEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-quick-status]');
+          if (!btn) return;
+          const statusKey = btn.dataset.quickStatus;
+          appState.filters.criterion = statusKey === 'all' ? 'all' : statusKey;
+          appState.draftFilters.criterion = appState.filters.criterion;
+          renderFilterSummary();
+          renderTasks();
+          renderQuickStatusFilters();
+        });
+      }
+
+      on('openAddTaskBtn', 'click', () => requireLogin(() => openTaskModal(null)));
+      on('closeTaskModalBtn', 'click', closeTaskModal);
+      on('cancelTaskModalBtn', 'click', closeTaskModal);
+      on('deleteTaskFromModalBtn', 'click', () => {
+        const editId = document.getElementById('taskEditId').value.trim();
+        if (!editId) return;
+        closeTaskModal();
+        requireLogin(() => openDeleteTaskModal(editId));
+      });
+      on('cancelDeleteTaskBtn', 'click', closeDeleteTaskModal);
+      on('confirmDeleteTaskBtn', 'click', confirmDeleteTask);
+
+      on('taskForm', 'submit', (e) => {
+        e.preventDefault();
+        const actor = getLoggedInUser();
+        if (!actor) {
+          openPinModal(null);
+          return;
+        }
+        const editId = document.getElementById('taskEditId').value.trim();
+        const name = document.getElementById('taskNameInput').value.trim();
+        const macroZone = document.getElementById('taskMacroZoneSelect').value;
+        const zone = document.getElementById('taskZoneSelect').value;
+        const category = document.getElementById('taskCategorySelect').value;
+        const freqDays = Math.max(1, Math.min(365, Number(document.getElementById('taskFreqInput').value) || 7));
+        const customLabel = document.getElementById('taskFreqLabelInput').value.trim();
+        const frequencyLabel = customLabel || getDefaultFrequencyLabel(freqDays);
+
+        if (!name) {
+          showToast('Veuillez saisir le nom de la tâche.', 'warning');
+          return;
+        }
+
+        if (editId) {
+          const idx = appState.tasks.findIndex((t) => t.id === editId);
+          if (idx !== -1) {
+            appState.tasks[idx] = {
+              ...appState.tasks[idx],
+              name,
+              macroZone,
+              zone,
+              category,
+              frequencyDays: freqDays,
+              frequencyLabel,
+            };
+            showToast('Tâche mise à jour.', 'success');
+          }
+        } else {
+          const now = Date.now();
+          appState.tasks.unshift({
+            id: `t-${now}`,
+            name,
+            macroZone,
+            zone,
+            category,
+            frequencyDays: freqDays,
+            frequencyLabel,
+            lastValidatedAt: now,
+            lastValidatedById: actor.id,
+            lastValidatedByName: actor.name,
+          });
+          showToast('Nouvelle tâche ajoutée.', 'success');
+        }
+
+        saveState();
+        closeTaskModal();
+        renderAll();
+      });
+
+      on('pinKeypad', 'click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const digit = btn.dataset.digit;
+        const action = btn.dataset.action;
+        const errEl = document.getElementById('pinErrorMsg');
+
+        if (digit !== undefined) {
+          handlePinDigit(digit);
+        } else if (action === 'clear') {
+          pinModalState.digits = '';
+          if (errEl) errEl.classList.add('hidden');
+          updatePinDots();
+        } else if (action === 'backspace') {
+          pinModalState.digits = pinModalState.digits.slice(0, -1);
+          if (errEl) errEl.classList.add('hidden');
+          updatePinDots();
+        }
+      });
+
+      on('cancelPinModalBtn', 'click', closePinModal);
+
+      document.addEventListener('keydown', (e) => {
+        const modal = document.getElementById('pinModal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        if (/^\d$/.test(e.key)) {
+          e.preventDefault();
+          handlePinDigit(e.key);
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          pinModalState.digits = pinModalState.digits.slice(0, -1);
+          const errEl = document.getElementById('pinErrorMsg');
+          if (errEl) errEl.classList.add('hidden');
+          updatePinDots();
+        } else if (e.key === 'Escape' && getLoggedInUser()) {
+          e.preventDefault();
+          closePinModal();
+        }
+      });
+
+      on('historyUserFilter', 'change', renderHistory);
+      on('historyDateFilter', 'change', renderHistory);
+      on('exportCsvBtn', 'click', exportHistoryCsv);
+
+      on('openAddProfileBtn', 'click', () => openProfileModal(null));
+      on('closeProfileModalBtn', 'click', closeProfileModal);
+      on('cancelProfileModalBtn', 'click', closeProfileModal);
+
+      on('profileForm', 'submit', (e) => {
+        e.preventDefault();
+        const actor = getLoggedInUser();
+        if (!actor || actor.role !== 'super_admin') {
+          showToast('Seul Pierre peut modifier ou ajouter un compte.', 'warning');
+          return;
+        }
+        const editId = document.getElementById('profileEditId').value.trim();
+        const name = document.getElementById('profileNameInput').value.trim();
+        const pin = document.getElementById('profilePinInput').value.trim();
+
+        if (!name) {
+          showToast('Veuillez saisir un nom.', 'warning');
+          return;
+        }
+        if (!/^\d{4}$/.test(pin)) {
+          showToast('Le code PIN doit contenir exactement 4 chiffres.', 'warning');
+          return;
+        }
+        const conflict = appState.users.find((u) => u.pin === pin && u.id !== editId);
+        if (conflict) {
+          showToast(`Ce code PIN est déjà utilisé par ${conflict.name}.`, 'warning');
+          return;
+        }
+
+        if (editId) {
+          const idx = appState.users.findIndex((u) => u.id === editId);
+          if (idx !== -1) {
+            const isPierre =
+              appState.users[idx].id === 'pierre' ||
+              appState.users[idx].role === 'super_admin' ||
+              name.toLowerCase() === 'pierre';
+            appState.users[idx] = {
+              ...appState.users[idx],
+              name,
+              role: isPierre ? 'super_admin' : 'responsable',
+              pin,
+            };
+            showToast(`Compte de ${name} enregistré.`, 'success');
+          }
+        } else {
+          appState.users.push({
+            id: `u-${Date.now()}`,
+            name,
+            role: 'responsable',
+            pin,
+          });
+          showToast(`Compte créé pour ${name}.`, 'success');
+        }
+
+        saveState();
+        closeProfileModal();
+        renderAll();
+      });
+
+      on('autoLockSelect', 'change', (e) => {
+        appState.autoLockMinutes = Number(e.target.value) || 0;
+        saveState();
+        showToast('Délai de verrouillage mis à jour.', 'success');
+      });
+
+      on('exportBackupJsonBtn', 'click', () => {
+        const payload = {
+          version: 6,
+          updatedAt: appState.updatedAt || Date.now(),
+          autoLockMinutes: appState.autoLockMinutes,
+          users: appState.users,
+          tasks: appState.tasks,
+          history: appState.history,
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `sauvegarde-plan-nettoyage-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('Sauvegarde JSON exportée.', 'success');
+      });
+
+      on('importBackupJsonInput', 'change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            if (normalizeImportedData(parsed)) {
+              saveState();
+              renderAll();
+              showToast('Sauvegarde JSON restaurée.', 'success');
+            } else {
+              showToast('Fichier JSON invalide.', 'warning');
+            }
+          } catch (_) {
+            showToast('Impossible de lire le fichier JSON.', 'warning');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      on('validateAllPierreBtn', 'click', () => {
+        const actor = getLoggedInUser();
+        if (!actor || actor.role !== 'super_admin') {
+          showToast('Action réservée uniquement à Pierre.', 'warning');
+          return;
+        }
+        const countEl = document.getElementById('validateAllCountText');
+        if (countEl) {
+          countEl.textContent = `${appState.tasks.length} tâche${appState.tasks.length > 1 ? 's' : ''}`;
+        }
+        const modal = document.getElementById('validateAllModal');
+        if (modal) modal.classList.remove('hidden');
+      });
+
+      on('cancelValidateAllBtn', 'click', () => {
+        const modal = document.getElementById('validateAllModal');
+        if (modal) modal.classList.add('hidden');
+      });
+
+      on('confirmValidateAllBtn', 'click', executeValidateAllAsPierre);
+
+      ['mousemove', 'keydown', 'touchstart', 'click'].forEach((evt) => {
+        document.addEventListener(
+          evt,
+          () => {
+            if (getLoggedInUser()) {
+              appState.lastActiveAt = Date.now();
+            }
+          },
+          { passive: true }
+        );
+      });
+
+      setInterval(() => {
+        const user = getLoggedInUser();
+        if (!user || !appState.autoLockMinutes) return;
+        if (Date.now() - (appState.lastActiveAt || Date.now()) >= appState.autoLockMinutes * 60 * 1000) {
+          appState.loggedInUserId = null;
+          renderAll();
+          openPinModal(null);
+          showToast('Session verrouillée automatiquement.', 'info');
+        }
+      }, 15000);
+    }
+
+    function renderAll() {
+      renderUserHeader();
+      renderKpis();
+      renderFilterSummary();
+      renderTasks();
+      renderQuickStatusFilters(computeQuickStatusCounts());
+      renderHistory();
+      renderTeamSettings();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      bindEvents();
+      renderAll();
+      switchTab(appState.activeTab);
+      if (!getLoggedInUser()) {
+        openPinModal(null);
+      }
+    });
+  </script>
+</body>
+</html>
